@@ -1,0 +1,19 @@
+
+rawfs_readdir(dirpath = "foodir", ...)
+
+path_adjust: (photos_path, dirpath)
+   dirpath = "/photos/foodir"
+
+   while (...)
+    de->name = "file1"
+
+    path_adjust: (dirpath, de->d_name)
+      filename = "/photos/foodir/file1.xxx"
+      imgdata_get(filename)
+
+rawfs_open(path = "/foodir/img.orf.jpg", fi)
+
+path_adjust: (photos_path, path)
+  path = "/photos/foodir/img.orf"
+
+rawfs_read(path = /foodir/img.orf.jpg)
