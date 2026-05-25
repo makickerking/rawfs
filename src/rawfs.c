@@ -242,16 +242,30 @@ int main(int argc, char *argv[]) {
   signal(SIGSEGV, crash_handler);
   bool single_threaded_only = FALSE;
 
+  if (argc <= 1) {
+    fprintf(stderr, "usage rawfs <source path> -s [-l <level>] <mount point>\n");
+    return 0;
+  }
+
   photos_path = realpath(argv[1], NULL); 
+  if (photos_path == NULL) {
+    perror("Failed to resolve source path");
+    return 1;
+  }
+	fprintf(stderr, "Serving files in \"%s\"\n", photos_path);
 
   for (int i = 1; i < argc - 1; i++) {
     argv[i] = argv[i+1];
     if (strcmp(argv[i], "-s") == 0) {
       single_threaded_only = TRUE;
-      }
     }
-    // The new argc is reduced by 1.
-    argc--; 
+  }
+  // The new argc is reduced by 1.
+  argc--; 
+  if (!single_threaded_only) {
+    fprintf(stderr, "%s must run in single threaded mode, add flag -s!\n", argv[0]);
+    return -1;
+  }
 
   struct fuse_args fargs = FUSE_ARGS_INIT(argc, argv);
   
@@ -259,26 +273,17 @@ int main(int argc, char *argv[]) {
     fprintf(stderr, "Failed to parse options\n");
     return 1;
   }
-  fuse_opt_add_arg(&fargs, "-s");
+  // fuse_opt_add_arg(&fargs, "-s");
   // Assuming your code uses a global variable or context structure to store this path:
-  fprintf(stderr, "serving from source path \"%s\"\n", argv[1]);
+  // fprintf(stderr, "serving from source path \"%s\"\n", argv[1]);
 
  /* Example: print parsed value */
   printf("Log level = %s\n", log_level_string(rawfs_opts.log_level));   
   log_set_level(rawfs_opts.log_level);
 
-    if (photos_path == NULL) {
-        perror("Failed to resolve source path");
-        return 1;
-    }
-		fprintf(stderr, "Serving files in \"%s\"\n", photos_path);
     // 3. Adjust argc and argv to remove the source directory.
     // If the source directory was argv[1], shift all subsequent arguments left.
     // Example: shift argv[2] to argv[1], argv[3] to argv[2], etc.
-    if (!single_threaded_only) {
-      fprintf(stderr, "%s must run in single threaded mode, add flag -s!\n", argv[0]);
-      return -1;
-    }
 		fprintf(stderr, "Running command \"%s\" ", argv[0]);
 		for (int i = 1; i < fargs.argc; i++) {
 			fprintf(stderr, "%s ", fargs.argv[i]);
