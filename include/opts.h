@@ -2,8 +2,8 @@
 #define OPTS_H_
 
 #define FUSE_USE_VERSION 35
-#include <fuse.h>
-#include <fuse_opt.h>
+#include <fuse/fuse.h>
+#include <fuse/fuse_opt.h>
 #include "rxi_log.h"
 
 /* application options */
