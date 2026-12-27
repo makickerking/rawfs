@@ -281,16 +281,18 @@ int main(int argc, char *argv[]) {
   printf("Log level = %s\n", log_level_string(rawfs_opts.log_level));   
   log_set_level(rawfs_opts.log_level);
 
-    // 3. Adjust argc and argv to remove the source directory.
-    // If the source directory was argv[1], shift all subsequent arguments left.
-    // Example: shift argv[2] to argv[1], argv[3] to argv[2], etc.
-		fprintf(stderr, "Running command \"%s\" ", argv[0]);
-		for (int i = 1; i < fargs.argc; i++) {
-			fprintf(stderr, "%s ", fargs.argv[i]);
-		}
-		fprintf(stderr, "\n");
-    // 4. Call fuse_main with the corrected arguments.
-    // The new argv list is: [./rawfs, -d, -f, /Users/michael/Applications/gerbera/rawfs]
-    // fuse_main expects the mount point to be the last item.
-    return fuse_main(fargs.argc, fargs.argv, &rawfs_ops, NULL);
+  // 3. Adjust argc and argv to remove the source directory.
+  // If the source directory was argv[1], shift all subsequent arguments left.
+  // Example: shift argv[2] to argv[1], argv[3] to argv[2], etc.
+  fprintf(stderr, "Running command \"%s\" ", argv[0]);
+  for (int i = 1; i < fargs.argc; i++) {
+    fprintf(stderr, "%s ", fargs.argv[i]);
+  }
+  fprintf(stderr, "\n");
+  // 4. Call fuse_main with the corrected arguments.
+  // The new argv list is: [./rawfs, -d, -f, /Users/michael/Applications/gerbera/rawfs]
+  // fuse_main expects the mount point to be the last item.
+  int ret = fuse_main(fargs.argc, fargs.argv, &rawfs_ops, NULL);
+  fuse_opt_free_args(&fargs);
+  return ret;
 }

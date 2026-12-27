@@ -12,12 +12,22 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 
-find_package(LibExiv2 REQUIRED)
-find_package(LibFuseT REQUIRED)
-find_package(LibRaw REQUIRED)
-find_package(LibMagickWand REQUIRED)
+find_package(PkgConfig REQUIRED)
+
+pkg_check_modules(EXIV2 REQUIRED IMPORTED_TARGET exiv2)
+if(APPLE)
+pkg_check_modules(FUSE REQUIRED IMPORTED_TARGET fuse-t)
+else()
+pkg_check_modules(FUSE REQUIRED IMPORTED_TARGET fuse)
+endif()
+pkg_check_modules(LIBRAW REQUIRED IMPORTED_TARGET libraw)
+pkg_check_modules(MAGICKWAND REQUIRED IMPORTED_TARGET MagickWand)
 
 add_library(exiv2wrapper STATIC)
+
+target_link_libraries(exiv2wrapper
+  PUBLIC PkgConfig::EXIV2
+)
 
 target_sources(exiv2wrapper
   PRIVATE
@@ -32,11 +42,10 @@ target_sources(exiv2wrapper
 )
 
 target_compile_definitions(exiv2wrapper PUBLIC USE_C_API)
-target_link_libraries(exiv2wrapper PUBLIC LibExiv2::LibExiv2)
 
 #add_compile_options(-D_FILE_OFFSET_BITS=64)
 
-add_executable(rawfs 
+add_executable(rawfs
   src/rawfs.c
   src/opts.c
   src/log/rxi_log.c
@@ -47,18 +56,21 @@ add_executable(rawfs
   src/cache/lru_cache.c
 )
 
-target_include_directories(rawfs PUBLIC
+target_include_directories(rawfs PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/include 
+  ${MAGICWAND_INCLUDE_DIRS}
 )
-target_compile_options(rawfs PRIVATE -D_FILE_OFFSET_BITS=64 -fsanitize=address -g -O1)
+target_compile_options(rawfs PRIVATE -D_FILE_OFFSET_BITS=64 -fsanitize=address -g -O1 ${MAGICKWAND_CFLAGS_OTHER})
 target_link_options(rawfs PRIVATE -fsanitize=address)
 
-target_link_libraries(rawfs 
-  PUBLIC exiv2wrapper
-  LibExiv2::LibExiv2
-  LibRaw::LibRaw
-  MagickWand::MagickWand
-  LibFuseT::LibFuseT  
+set_property(TARGET rawfs PROPERTY LINKER_LANGUAGE CXX)
+
+target_link_libraries(rawfs PRIVATE
+  exiv2wrapper
+  PkgConfig::EXIV2
+  PkgConfig::LIBRAW
+  PkgConfig::MAGICKWAND
+  PkgConfig::FUSE
 )
 
 add_executable(rawextract
@@ -71,9 +83,10 @@ add_executable(rawextract
   src/cache/lru_cache.c
 )
 
-target_link_libraries(rawextract
-   PUBLIC exiv2wrapper
-  LibExiv2::LibExiv2
-  LibRaw::LibRaw
-  MagickWand::MagickWand
-) 
+target_link_libraries(rawextract PRIVATE
+  exiv2wrapper
+  PkgConfig::EXIV2
+  PkgConfig::LIBRAW
+  PkgConfig::LIBRAW
+  PkgConfig::MAGICKWAND
+)
