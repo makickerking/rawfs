@@ -8,7 +8,9 @@
 #include "rxi_log.h"
 #define FUSE_USE_VERSION 35
 
+#ifndef _DEFAULT_SOURCE
 #define _DEFAULT_SOURCE
+#endif
 
 #ifdef HAVE_CONFIG_H
 #include <config.h>
@@ -220,7 +222,7 @@ void crash_handler(int sig) {
 
   // get void*'s for all entries on the stack
   size = backtrace(array, 10);
-	log_error("signal \"%s\" (%d):", sys_signame[sig], sig);
+	log_error("signal \"%s\" (%d):", strsignal(sig), sig);
   // print out all the frames to stderr
   log_error("signal %d:", sig);
   backtrace_symbols_fd(array, size, STDERR_FILENO);
@@ -240,7 +242,7 @@ static struct my_options rawfs_opts = { .log_level = LOG_WARN };
 
 int main(int argc, char *argv[]) {
   signal(SIGSEGV, crash_handler);
-  bool single_threaded_only = FALSE;
+  bool single_threaded_only = false;
 
   if (argc <= 1) {
     fprintf(stderr, "usage rawfs <source path> -s [-l <level>] <mount point>\n");
@@ -257,7 +259,7 @@ int main(int argc, char *argv[]) {
   for (int i = 1; i < argc - 1; i++) {
     argv[i] = argv[i+1];
     if (strcmp(argv[i], "-s") == 0) {
-      single_threaded_only = TRUE;
+      single_threaded_only = true;
     }
   }
   // The new argc is reduced by 1.

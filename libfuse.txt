@@ -1,0 +1,55 @@
+12-set(CMAKE_CXX_STANDARD_REQUIRED ON)
+13-
+14-
+15-find_package(LibExiv2 REQUIRED)
+16:find_package(LibFuseT REQUIRED)
+17-find_package(LibRaw REQUIRED)
+18-find_package(LibMagickWand REQUIRED)
+19-
+20:add_library(exiv2wrapper STATIC)
+21-
+22-target_sources(exiv2wrapper
+23-  PRIVATE
+24-    src/exiv2/exiv2_wrapper.cpp
+--
+31-      include/exiv2/exiv2_wrapper.h
+32-)
+33-
+34-target_compile_definitions(exiv2wrapper PUBLIC USE_C_API)
+35:target_link_libraries(exiv2wrapper PUBLIC LibExiv2::LibExiv2)
+36-
+37-#add_compile_options(-D_FILE_OFFSET_BITS=64)
+38-
+39:add_executable(rawfs 
+40-  src/rawfs.c
+41-  src/opts.c
+42-  src/log/rxi_log.c
+43-  src/rawdata.c
+--
+52-)
+53-target_compile_options(rawfs PRIVATE -D_FILE_OFFSET_BITS=64 -fsanitize=address -g -O1)
+54-target_link_options(rawfs PRIVATE -fsanitize=address)
+55-
+56:target_link_libraries(rawfs 
+57-  PUBLIC exiv2wrapper
+58-  LibExiv2::LibExiv2
+59-  LibRaw::LibRaw
+60-  MagickWand::MagickWand
+61:  LibFuseT::LibFuseT  
+62-)
+63-
+64:add_executable(rawextract
+65-  src/rawextract.c
+66-  src/rawdata.c
+67-  src/imgdata.c
+68-  src/log/rxi_log.c
+--
+70-  src/hashmap.c
+71-  src/cache/lru_cache.c
+72-)
+73-
+74:target_link_libraries(rawextract
+75-   PUBLIC exiv2wrapper
+76-  LibExiv2::LibExiv2
+77-  LibRaw::LibRaw
+78-  MagickWand::MagickWand
