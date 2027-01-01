@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.15)
-cmake_policy(SET CMP0179 NEW)
+# cmake_policy(SET CMP0179 NEW)
 
 project(rawfs VERSION 0.1 LANGUAGES C CXX)
 
@@ -15,6 +15,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 find_package(PkgConfig REQUIRED)
 
 pkg_check_modules(EXIV2 REQUIRED IMPORTED_TARGET exiv2)
+pkg_check_modules(EXIF REQUIRED IMPORTED_TARGET libexif)
+
 if(APPLE)
 pkg_check_modules(FUSE REQUIRED IMPORTED_TARGET fuse-t)
 else()
@@ -68,6 +70,7 @@ set_property(TARGET rawfs PROPERTY LINKER_LANGUAGE CXX)
 target_link_libraries(rawfs PRIVATE
   exiv2wrapper
   PkgConfig::EXIV2
+  PkgConfig::EXIF
   PkgConfig::LIBRAW
   PkgConfig::MAGICKWAND
   PkgConfig::FUSE
@@ -86,6 +89,7 @@ add_executable(rawextract
 target_link_libraries(rawextract PRIVATE
   exiv2wrapper
   PkgConfig::EXIV2
+  PkgConfig::EXIF
   PkgConfig::LIBRAW
   PkgConfig::LIBRAW
   PkgConfig::MAGICKWAND

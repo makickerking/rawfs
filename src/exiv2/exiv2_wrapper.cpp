@@ -30,29 +30,26 @@ unsigned char *exiv2_attach_thumbnail(
         // based on the tag definition, not the C++ value type.
 
         // IFD0 Tags
-        exifData["Exif.Image.Orientation"] = tagvals.orientation;
-        exifData["Exif.Image.XResolution"] = Exiv2::Rational(72, 1);
-        exifData["Exif.Image.YResolution"] = Exiv2::Rational(72, 1);
-        exifData["Exif.Image.ResolutionUnit"] = tagvals.res_unit;
-        exifData["Exif.Image.YCbCrPositioning"] = 1;
+        exifData["Exif.Image.Orientation"] = static_cast<uint16_t>(tagvals.orientation);
+        exifData["Exif.Image.XResolution"] = Exiv2::URational(72, 1);
+        exifData["Exif.Image.YResolution"] = Exiv2::URational(72, 1);
+        exifData["Exif.Image.ResolutionUnit"] = static_cast<uint16_t>(tagvals.res_unit);
+        exifData["Exif.Image.YCbCrPositioning"] = static_cast<uint16_t>(1);
 
         // EXIF SubIFD Tags
         exifData["Exif.Photo.PixelXDimension"] = static_cast<uint32_t>(tagvals.width);
         exifData["Exif.Photo.PixelYDimension"] = static_cast<uint32_t>(tagvals.height);
-        exifData["Exif.Photo.ColorSpace"] = tagvals.color_space;
+        exifData["Exif.Photo.ColorSpace"] = static_cast<uint16_t>(tagvals.color_space);
 
         // Mandatory EXIF Version tags
-        exifData["Exif.Photo.ExifVersion"] = "0231";
-        exifData["Exif.Photo.FlashpixVersion"] = "0100";
+        const Exiv2::byte exif_version[] = {'0', '2', '3', '1'};
+        const Exiv2::byte flashpix_version[] = {'0', '1', '0', '0'};
+        exifData["Exif.Photo.ExifVersion"] =
+            Exiv2::DataValue(exif_version, sizeof(exif_version));
+        exifData["Exif.Photo.FlashpixVersion"] =
+            Exiv2::DataValue(flashpix_version, sizeof(flashpix_version));
 
-        // --- 2. THUMBNAIL IFD (IFD1) MANDATORY TAGS ---
-        // These are required when a thumbnail is present
-        exifData["Exif.Image_1.XResolution"] = Exiv2::Rational(72, 1);
-        exifData["Exif.Image_1.YResolution"] = Exiv2::Rational(72, 1);
-        exifData["Exif.Image_1.ResolutionUnit"] = tagvals.res_unit;
-        exifData["Exif.Image_1.Compression"] = 6;  // JPEG compression
-
-        // --- 3. ATTACH THUMBNAIL ---
+        // --- 2. ATTACH THUMBNAIL ---
         if (thumb_buffer != NULL && thumb_size > 0) {
             Exiv2::ExifThumb thumb(exifData);
             thumb.setJpegThumbnail(thumb_buffer, thumb_size);
