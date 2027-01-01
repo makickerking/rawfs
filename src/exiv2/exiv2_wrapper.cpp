@@ -6,9 +6,6 @@
 
 extern "C" { 
 
-// Assume ExifTagValues is defined in exiv2_wrapper.h
-// typedef struct { ... } ExifTagValues;
-
 void log_error(const char* msg) {
     std::cerr << "EXIV2_WRAPPER_ERROR: " << msg << std::endl;
 }
@@ -28,50 +25,42 @@ unsigned char *exiv2_attach_thumbnail(
         auto image(Exiv2::ImageFactory::open(image_buffer, image_size));
         Exiv2::ExifData exifData(image->exifData());        
         
-        // --- 1. SET TAGS: FIX: USE 'new' AND EXPLICIT VALUE CONSTRUCTORS ---
-        
-        // IFD0 Tags 
-        // Orientation: new Exiv2::ShortValue
-        exifData.add(Exiv2::ExifKey("Exif.Image.Orientation"), 
-                      new Exiv2::ShortValue(tagvals.orientation)); 
+        // --- 1. SET TAGS USING BRACKET NOTATION ---
+        // This ensures exiv2 uses the correct EXIF data type
+        // based on the tag definition, not the C++ value type.
 
-        // XResolution: new Exiv2::RationalValue
-        exifData.add(Exiv2::ExifKey("Exif.Image.XResolution"), 
-                      new Exiv2::RationalValue(Exiv2::Rational(72, 1))); 
+        // IFD0 Tags
+        exifData["Exif.Image.Orientation"] = tagvals.orientation;
+        exifData["Exif.Image.XResolution"] = Exiv2::Rational(72, 1);
+        exifData["Exif.Image.YResolution"] = Exiv2::Rational(72, 1);
+        exifData["Exif.Image.ResolutionUnit"] = tagvals.res_unit;
+        exifData["Exif.Image.YCbCrPositioning"] = 1;
 
-        // YResolution: new Exiv2::RationalValue
-        exifData.add(Exiv2::ExifKey("Exif.Image.YResolution"), 
-                      new Exiv2::RationalValue(Exiv2::Rational(72, 1))); 
+        // EXIF SubIFD Tags
+        exifData["Exif.Photo.PixelXDimension"] = static_cast<uint32_t>(tagvals.width);
+        exifData["Exif.Photo.PixelYDimension"] = static_cast<uint32_t>(tagvals.height);
+        exifData["Exif.Photo.ColorSpace"] = tagvals.color_space;
 
-        // ResolutionUnit: new Exiv2::ShortValue
-        exifData.add(Exiv2::ExifKey("Exif.Image.ResolutionUnit"), 
-                      new Exiv2::ShortValue(tagvals.res_unit)); 
+        // Mandatory EXIF Version tags
+        exifData["Exif.Photo.ExifVersion"] = "0231";
+        exifData["Exif.Photo.FlashpixVersion"] = "0100";
 
-        // YCbCrPositioning: new Exiv2::ShortValue
-        exifData.add(Exiv2::ExifKey("Exif.Image.YCbCrPositioning"), 
-                      new Exiv2::ShortValue(1)); 
+        // --- 2. THUMBNAIL IFD (IFD1) MANDATORY TAGS ---
+        // These are required when a thumbnail is present
+        exifData["Exif.Image_1.XResolution"] = Exiv2::Rational(72, 1);
+        exifData["Exif.Image_1.YResolution"] = Exiv2::Rational(72, 1);
+        exifData["Exif.Image_1.ResolutionUnit"] = tagvals.res_unit;
+        exifData["Exif.Image_1.Compression"] = 6;  // JPEG compression
 
-        // SubIFD Tags 
-        // PixelXDimension: new Exiv2::LongValue
-        exifData.add(Exiv2::ExifKey("Exif.Photo.PixelXDimension"), 
-                      new Exiv2::LongValue(tagvals.width));
-
-        // PixelYDimension: new Exiv2::LongValue
-        exifData.add(Exiv2::ExifKey("Exif.Photo.PixelYDimension"), 
-                      new Exiv2::LongValue(tagvals.height));
-        
-        // ColorSpace: new Exiv2::ShortValue
-        exifData.add(Exiv2::ExifKey("Exif.Photo.ColorSpace"), 
-                      new Exiv2::ShortValue(tagvals.color_space)); 
-        
-        // --- 2. ATTACH THUMBNAIL (MODERN API) ---
+        // --- 3. ATTACH THUMBNAIL ---
         if (thumb_buffer != NULL && thumb_size > 0) {
             Exiv2::ExifThumb thumb(exifData);
             thumb.setJpegThumbnail(thumb_buffer, thumb_size);
-            Exiv2::DataBuf thumbnail_data(thumb_size); 
         }
+
         image->setExifData(exifData);
         image->writeMetadata();
+        
         *output_size = image->io().size();
         output_buffer = (unsigned char *) malloc(*output_size);
         Exiv2::DataBuf img(image->io().read(*output_size));
